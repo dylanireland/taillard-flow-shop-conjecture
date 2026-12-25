@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "How many machines does Taillard's flow shop conjecture allow?"
+type: software
+authors:
+  - family-names: Ireland
+    given-names: Dylan
+version: 1.0.0
+date-released: 2026-12-24
+license: MIT
+abstract: >-
+  In 1993 Taillard conjectured that for a fixed number m of machines the optimal makespan of a random permutation
+  flow shop equals a simple lower bound with a probability that tends to 1 when the number n of jobs tends to
+  infinity. Coutinho announced a proof in 2026. This repository has a paper that determines how many machines
+  are allowed for times that are uniform on 1, ..., 99: the probability tends to 1 for up to ln n / ln 99 machines and
+  to 0 from twice this number on. Two programs check the lemmas, the 120 test instances of Taillard and the tables.
+  Not peer reviewed. The programs are under the MIT License. The paper and the text are under the Creative Commons
+  Attribution 4.0 International License (CC BY 4.0).
+keywords:
+  - permutation flow shop
+  - makespan
+  - lower bound
+  - random instances
+  - Taillard's instances

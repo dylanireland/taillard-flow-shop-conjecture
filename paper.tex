@@ -1,0 +1,806 @@
+% How many machines does Taillard's flow shop conjecture allow? Dylan Ireland, December 2026.
+% One file, the references are at the end. Compile with pdflatex, two runs.
+\documentclass[11pt,reqno]{amsart}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={How many machines does Taillard's flow shop conjecture allow?}, pdfauthor={Dylan Ireland}}
+
+\setlength{\textwidth}{6.5in}
+\setlength{\textheight}{9.3in}
+\calclayout
+\raggedbottom
+\emergencystretch=1em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\numberwithin{equation}{section}
+
+\newcommand{\Prob}{\operatorname{Prob}}
+\newcommand{\EE}{\operatorname{E}}
+\newcommand{\LB}{\mathrm{LB}}
+\newcommand{\Cst}{C^*}
+\newcommand{\ist}{i^*}
+\newcommand{\counts}{\mathcal N}
+\newcommand{\file}[1]{\texttt{#1}}
+
+\title[Taillard's flow shop conjecture]{How many machines does Taillard's flow shop conjecture allow?}
+\author{Dylan Ireland}
+\date{December 2026}
+\subjclass[2020]{90B35, 60C05, 60G50, 68M20}
+\keywords{permutation flow shop, makespan, lower bound, random instances, Taillard's instances, Steinitz lemma}
+
+\begin{document}
+
+\begin{abstract}
+In a permutation flow shop $n$ jobs pass $m$ machines, in the same order on every machine. In 1993 Taillard published test
+instances that are still in use, with independent processing times, uniform on $\{1,\dots,99\}$, and conjectured that for a
+fixed number $m$ of machines the smallest makespan equals a simple lower bound, given by the busiest machine, with a
+probability that tends to $1$ as $n\to\infty$. Coutinho announced a proof in November 2026. A report version of the paper
+asks only for $n/m\to\infty$. We determine how many machines are allowed. If $m\ln99/\ln n\to c$, and
+$m\le n^a$ with a fixed $a<1/2$, then the probability tends to $1$ for $c\le1$, to $2/c-1$ for $1\le c\le2$ and to $0$ for
+$c\ge2$. So the condition $n/m\to\infty$ is not enough. For $c<1$ the result follows already from an explicit bound
+of Coutinho. The reason for the failure is that the busiest machine must never wait. So the second job must not be held up by
+the first one on its way to this machine. This condition can be tested at once. It fails for $91$ of the $120$ test instances,
+and for more than $80$ percent of the random instances with $20$ machines and up to $500$ jobs in our samples.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{The permutation flow shop}
+
+There are $n$ jobs and $m$ machines. Every job has to be processed on the machines $1,2,\dots,m$, in this order, and job $j$
+needs the time $d_{ij}$ on machine $i$. A machine works on one job at a time, without interruption, and all machines process
+the jobs in the same order. This is the \emph{permutation flow shop}. The problem is to find an order of the jobs for which the
+\emph{makespan}, the time at which the last job leaves the last machine, is as small as possible. We write $\Cst$ for the
+smallest makespan. Figure~\ref{fig:gantt} shows a schedule for three machines and the jobs $A,B,C,D$ with the times
+\begin{equation}\label{eq:example}
+\begin{array}{l|cccc}
+ & A & B & C & D\\ \hline
+\text{machine }1 & 1 & 2 & 4 & 3\\
+\text{machine }2 & 5 & 6 & 4 & 5\\
+\text{machine }3 & 3 & 4 & 2 & 1
+\end{array}\;.
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.5cm,y=0.65cm]
+\foreach \from/\till/\job in {0/1/A,1/3/B,3/7/C,7/10/D} {
+  \draw (\from,3) rectangle (\till,3.7);
+  \node at ({(\from+\till)/2},3.35) {$\job$};
+}
+\foreach \from/\till/\job in {1/6/A,6/12/B,12/16/C,16/21/D} {
+  \draw[fill=black!15] (\from,2) rectangle (\till,2.7);
+  \node at ({(\from+\till)/2},2.35) {$\job$};
+}
+\foreach \from/\till/\job in {6/9/A,12/16/B,16/18/C,21/22/D} {
+  \draw (\from,1) rectangle (\till,1.7);
+  \node at ({(\from+\till)/2},1.35) {$\job$};
+}
+\node[left] at (-0.3,3.35) {machine $1$};
+\node[left] at (-0.3,2.35) {machine $2$};
+\node[left] at (-0.3,1.35) {machine $3$};
+\draw[->] (0,0.4) -- (23.5,0.4) node[right] {time};
+\foreach \tick in {0,1,6,12,16,21,22} {
+  \draw (\tick,0.3) -- (\tick,0.5);
+}
+\node[below] at (0,0.3) {$0$};
+\node[below] at (1,0.3) {$1$};
+\node[below] at (6,0.3) {$6$};
+\node[below] at (12,0.3) {$12$};
+\node[below] at (16,0.3) {$16$};
+\node[below] at (20.9,0.3) {$21$};
+\node[below] at (22.1,0.3) {$22$};
+\draw[<->] (1,-0.7) -- (21,-0.7) node[midway,below] {$T_2=20$};
+\draw (0,-0.8) -- (0,-0.6);
+\draw (1,-0.8) -- (1,-0.6);
+\draw (21,-0.8) -- (21,-0.6);
+\draw (22,-0.8) -- (22,-0.6);
+\node[below] at (0.3,-0.8) {$b_2=1$};
+\node[below] at (21.7,-0.8) {$a_2=1$};
+\end{tikzpicture}
+\caption{The order $ABCD$ for the times in \eqref{eq:example}. Machine $2$ starts as early as possible, never waits,
+and ends one unit of time before the end of the schedule. The makespan is $1+20+1=22$.}
+\label{fig:gantt}
+\end{figure}
+
+\subsection{The lower bound and the conjecture}
+
+For a machine $i$ let
+\begin{equation}\label{eq:LB}
+  T_i=\sum_{j=1}^nd_{ij},\quad b_i=\min_j\sum_{k<i}d_{kj},\quad a_i=\min_j\sum_{k>i}d_{kj},\quad
+  \LB_i=b_i+T_i+a_i,\quad\LB=\max_i\LB_i .
+\end{equation}
+We call $T_i$ the \emph{load} of machine $i$, and the two sums the \emph{head} and the \emph{tail} of job $j$ at
+machine $i$. Whatever the order is, machine $i$ cannot start before the time $b_i$. Then it has to work for the time
+$T_i$, and after that its last job still needs at least the time $a_i$. So $\Cst\ge\LB$. In the example the loads are $10$,
+$20$ and $10$, the bounds for the three machines are $16$, $22$ and $16$, and $\Cst=\LB=22$.
+
+In 1993 Taillard \cite{Taillard} published $120$ test instances with $20$ to $500$ jobs and $5$, $10$ or $20$ machines, which
+are widely used to this day \cite{ASS}. The times $d_{ij}$ are independent random numbers, uniformly distributed on
+$\{1,\dots,99\}$. The number $\LB$ serves there to recognize easy instances: if a search finds an order with makespan $\LB$, then
+the instance is solved. The test instances are random instances for which the best makespan that was found is far from $\LB$. We
+quote the technical report \cite[p.~4]{Report}, the free version of \cite{Taillard}, in our notation:
+\begin{quote}
+This lower bound is easy to compute and we conjecture that:
+\begin{equation}\label{eq:conj}
+  \lim_{n/m\to\infty}\Prob(\Cst=\LB)=1 .
+\end{equation}
+\end{quote}
+The report also gives the share of random instances for which a tabu search found an order with makespan $\LB$. With $5$
+machines this happened in $35$, $41$ and $54$ percent of the instances with $20$, $50$ and $100$ jobs. So the share grows with
+$n$ if $m$ is fixed. But for the fixed ratio $n/m=10$ it is $41$ percent for $50$ jobs and $5$ machines, $6$ percent for $100$
+jobs and $10$ machines, and $0$ for $200$ jobs and $20$ machines.
+
+The published article states the conjecture for a fixed number $m$ of machines and $n\to\infty$. (We could not open it and
+rely on the quotation of \cite[p.~281]{Taillard} in \cite[p.~2]{CoutinhoT}.) Taillard's thesis \cite[p.~4]{Thesis}, also of
+1993, fixes $m$ as well. The reason given there is that the share falls strongly when $m$ becomes large \cite[p.~5]{Thesis}. In
+\cite[Conjecture 1]{ASS} the conjecture is quoted in this form too. So the conjecture is about fixed $m$, and
+\eqref{eq:conj} is an earlier, stronger form that allows $m$ to grow. The question of this paper is how many machines are
+allowed.
+
+\subsection{What was known}
+
+Let $m$ be fixed. The oldest probabilistic results for $m$ machines that we found compare the makespan with the largest load
+$L=\max_iT_i$. Koryakin \cite{Koryakin} showed for a wide class of distributions that the quotient of the makespan of an arbitrary
+order and $L$ tends to $1$ on average. Koryakin and Sevastyanov \cite{KS} gave a polynomial algorithm that finds, with high
+probability, an order with a makespan of at most $L+\frac32(m-1)p+o(1)$, where $p$ is the largest processing time. (We know only
+the abstracts of these two papers.) Alejandro-Soto, Segura and Trejo-S\'anchez \cite[Corollary 10]{ASS} prove that
+$\Cst\le\frac{99}{50}\LB$ with
+a probability that tends to $1$. Coutinho \cite{CoutinhoT} has a preprint with a proof of the conjecture for all bounded
+distributions that are not constant, with rates. For our times and fixed $m$ the probability of $\Cst\ne\LB$ is of the order
+$e^{-\Theta(n)}$ by Theorem 5 there. Proposition 1 there says that for fixed $n$ the probability of $\Cst=\LB$ tends to $0$ as
+$m\to\infty$, so the convergence is not uniform in $m$. The table of the main results \cite[p.~4]{CoutinhoT} contains nothing
+about numbers $m$ that grow with $n$. For two machines whose times have the same
+distribution, a result of this kind is due to Ramudhin et al.\ \cite{RBCVW}, see \cite[Section 1.2]{Coutinho}.
+
+A second preprint of Coutinho \cite{Coutinho} is about flow shops in several factories. For one factory and our times,
+Theorem 16 and Remark 50 there say that for $m\ge2$
+\begin{equation}\label{eq:coutinho}
+  \Prob(\Cst\ne\LB)\le(4m-2)\exp\Bigl(-\frac n{8\cdot99^m}\Bigr)\qquad\text{if }n\ge4m(197m+99)\,99^m .
+\end{equation}
+Here $m$ may grow, and we see that $\Prob(\Cst=\LB)\to1$ if $m\le(1-\varepsilon)\ln n/\ln99$ with a fixed $\varepsilon>0$. We
+did not find any result in the other direction, about larger $m$ with $n/m\to\infty$.
+
+For the job shop the conjecture is made with $n/m\to\infty$ in \cite[p.~9]{Report} and also in \cite[pp.~9-10]{Thesis}, where it is
+said explicitly that $m$ need not be fixed. The lower bound there is the maximum of the loads and of the lengths of the jobs.
+For fixed $m$ Streeter and Smith \cite[Corollary 2]{SS} proved this conjecture.
+
+\subsection{The result}
+
+For $c>0$ let $\varphi(c)=\max(0,\min(1,2/c-1))$. So $\varphi(c)=1$ for $c\le1$, $\varphi(c)=2/c-1$ for $1\le c\le2$, and
+$\varphi(c)=0$ for $c\ge2$.
+
+\begin{theorem}\label{thm:main}
+Let the times $d_{ij}$ be independent and uniformly distributed on $\{1,\dots,99\}$, and let $0<a<\frac12$ be fixed. Then
+\[
+  \Prob(\Cst=\LB)=\varphi\Bigl(\frac{m\ln99}{\ln n}\Bigr)+o(1)\qquad(n\to\infty),
+\]
+uniformly for all numbers $m$ of machines with $1\le m\le n^a$.
+\end{theorem}
+
+For $m=m(n)\le n^a$ this means the following.
+\begin{enumerate}
+\item[(i)] Few machines: if $\limsup m\ln99/\ln n\le1$, then $\Prob(\Cst=\LB)\to1$. This is the case if $m$ is
+fixed, and also if $99^m\le n$ for all $n$.
+\item[(ii)] Many machines: if $\liminf m\ln99/\ln n\ge2$, then $\Prob(\Cst=\LB)\to0$.
+\item[(iii)] In between: if $m\ln99/\ln n\to c$ with $1<c<2$, then $\Prob(\Cst=\LB)\to2/c-1$, which is neither $0$
+nor $1$.
+\end{enumerate}
+In (ii) we may take $m=\lfloor(\ln n)^2\rfloor$ or $m=\lfloor n^{1/3}\rfloor$. Then $n/m\to\infty$, but the probability tends to
+$0$. So the condition $n/m\to\infty$ in \eqref{eq:conj} is not enough, and Taillard was right to fix $m$ later. For
+fixed $m$, (i) contains a complete proof of the conjecture for the times in the test instances. It is not the first one, and
+\eqref{eq:coutinho} gives (i) also for growing $m$ if $m$ is a little smaller than $\ln n/\ln99$. The rest of (i) and the parts
+(ii) and (iii) are new, as far as we know.
+
+The theorem is about the limit $n\to\infty$. For $1<c\le2$ the function $\varphi$ is not visible at any number of jobs that
+occurs in practice, see Section~\ref{sec:numbers}. Some authors define $\LB$ as the maximum of the number in \eqref{eq:LB} and of
+the lengths of all jobs \cite{ASS}. For large $n$ this changes nothing, because a job has at most the length $99m<n\le T_1$.
+
+\subsection{The idea of the proof}\label{sec:idea}
+
+The \emph{bottleneck} is the machine with the largest load. If $\LB$ is attained, then the bottleneck never waits between its
+first and its last job. The first job needs at most $99$ units of time on it. So the second job has to arrive there at
+most $99$ units of time after the first one. It cannot pass the first job on the way, and whenever it has caught up with the
+first job, it is held up, like a car behind a truck.
+
+If the number of machines before the bottleneck is smaller than $\ln n/\ln99$, by a small margin, then many jobs need only
+one unit of time on each of these machines. They do not hold each other up, and they can start the schedule. If the number
+is larger, then there is no such job. The first job, which must have the smallest head of all, spends more time on some of the
+machines and less on others, in a random pattern. Only a bounded number of jobs have a head of nearly the same size, and their
+patterns are different. The time by which the first job is slower than the second one, summed over the first $k$ machines,
+behaves like a random walk that has to come back to nearly $0$ at the end. On the way it exceeds $99$, and then the second job
+is held up. The same is true for the last two jobs and the machines behind the bottleneck.
+
+Every machine is equally likely to be the bottleneck. If $m=c\ln n/\ln99$, then the share of the machines with at most
+$\ln n/\ln99$ machines before them and at most $\ln n/\ln99$ behind them is $\varphi(c)$, up to a small error. This is the
+formula in the theorem.
+
+\section{Preliminaries}\label{sec:prelim}
+
+From now on let $0<a<\frac12$ be fixed and $1\le m\le n^a$, and let $\lambda=\ln n/\ln99$, so that $99^\lambda=n$. We write $o(1)$ for
+quantities that tend to $0$ as $n\to\infty$, uniformly in $m$ and in everything else that is not fixed. Something happens
+\emph{with high probability} if its probability is $1-o(1)$.
+
+\emph{Paths and mirror images.} We regard the times as a matrix with a row for every machine and a column for every job, in the
+order in which the jobs are processed. A \emph{path} starts in the first cell of the first row, goes on in each step to the next
+cell in the same row or column, and ends in the last cell of the last row. Its \emph{weight} is the sum of the times in its
+cells. The makespan of the order is the largest weight of a path, see for example \cite[Section 2.1]{ASS}.
+
+If we reverse the order of the rows and of the columns, then paths are read backwards, and their weights stay the same. So
+$\Cst$ does not change if the machines are passed in the order $m,m-1,\dots,1$. Heads become tails, and $\LB$ stays the same
+too. We call this the \emph{mirror image}. It transfers statements about the first jobs and the machines before the bottleneck
+to the last jobs and the machines behind it.
+
+\begin{lemma}\label{lem:sums}
+Let $\zeta_1,\dots,\zeta_v$ be independent random variables, $v\ge1$, and let $\gamma>0$. Suppose that each $\zeta_k$ is
+uniformly distributed on a finite arithmetic progression with difference $\gamma$ and at least two terms. Then
+$\zeta_1+\dots+\zeta_v$ takes every value with probability at most $4/\sqrt v$.
+\end{lemma}
+
+\begin{proof}
+We divide the terms of every progression into pairs of neighbors, with one term left over if their number is odd. Now
+$\zeta_k$ can be chosen in two steps: first a pair or the term left over, a pair with twice the probability of a single term,
+and then one of the two terms of the pair by tossing a fair coin. The first step gives a pair with probability at least $2/3$.
+Let $M$ be the number of indices $k$ for which it gives a pair. If the results of all first steps are known and $M\ge1$, then
+the sum is a constant plus $\gamma$ times a binomial random variable with parameters $M$ and $1/2$, which takes every
+value with probability at most $M^{-1/2}$. The expectation of $M$ is at least $2v/3$, and its variance is at most $2v/9$. By
+Chebyshev's inequality $M<v/3$ has probability at most $(2v/9)/(v/3)^2=2/v$. So the sum takes a given value with probability
+at most $2/v+(3/v)^{1/2}\le4/\sqrt v$.
+\end{proof}
+
+\begin{lemma}\label{lem:loads}
+Let $\ist$ be the machine with the largest load (the first one if there are several).
+\begin{enumerate}
+\item[(a)] With high probability $T_{\ist}-T_i>98n^a$ for all machines $i\ne\ist$.
+\item[(b)] If this is the case, then $\LB=\LB_{\ist}$, and $\LB_i<\LB$ for all $i\ne\ist$.
+\item[(c)] For every set $J$ of machines $\Prob(\ist\in J)=|J|/m+o(1)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $f(x)=\Prob(T_1=x)$ and $s=\lfloor98n^a\rfloor$, and let $M$ be the number of machines $i$ with $T_i\ge T_{\ist}-s$. We
+show that $\EE M\le1+o(1)$. Since always $M\ge1$, it follows that $M=1$ with high probability. The loads are independent and have
+the same distribution, so
+\[
+  \EE M=m\sum_xf(x)\Prob(T_1\le x+s)^{m-1},\qquad m\sum_xf(x+s+1)\Prob(T_1\le x+s)^{m-1}\le1,
+\]
+because the second number is the probability that one machine has a larger load than all others. Let $y=50n+70\sqrt{n\ln n}$.
+By Hoeffding's inequality \cite{Hoeffding} $\Prob(T_1>y)\le1/n$, so the terms with $x>y$ contribute at most $m/n=o(1)$ to $\EE M$. It
+remains to show that $f(x)\le(1+o(1))f(x+s+1)$, uniformly for $n\le x\le y$.
+
+The convolution of two log-concave sequences of nonnegative numbers without internal zeros is again log-concave
+\cite[Proposition 2]{Stanley}. So $f$ is log-concave, and $f(x)/f(x+1)$ does not decrease for $n\le x<99n$. Let $\rho$ be the value
+of this ratio at the integer part $y'$ of $50n+71\sqrt{n\ln n}$. We may assume $\rho>1$. If $n$ is large, then
+$f(x)/f(x+s+1)\le\rho^{s+1}$ for $n\le x\le y$. Let $v=\lceil\sqrt{n\ln n}\,\rceil$. Then $f(z+v)\le\rho^{-v}f(z)$ for all
+$z\ge y'$, and hence $\Prob(T_1\ge y'+v)\le\rho^{-v}$. On the other hand, divide the jobs into $r=\lceil5500\ln n\rceil$ groups of
+$\lfloor n/r\rfloor$ or $\lceil n/r\rceil$ jobs. By the central limit theorem a group of $N$ jobs needs on machine $1$ at least the
+time $50N+\sqrt N$ with probability at least $\frac13$, if $n$ is large. With probability at least $3^{-r}$ this is true for all
+groups, and then $T_1\ge50n+r\sqrt{\lfloor n/r\rfloor}\ge50n+73\sqrt{n\ln n}\ge y'+v$. So $\rho^v\le3^r$, which means that
+$\ln\rho=O(\sqrt{\ln n/n})$. Since $s+1=O(n^a)$ and $a<\frac12$, we get $\rho^{s+1}=1+o(1)$.
+
+(b) For every machine $m-1\le b_i+a_i\le99(m-1)$. So $\LB_{\ist}-\LB_i\ge T_{\ist}-T_i-98(m-1)>0$ for $i\ne\ist$.
+
+(c) By (a) the largest load occurs only once, with high probability. If this is the case, then by symmetry every machine is
+equally likely to have it.
+\end{proof}
+
+\section{The first two jobs}\label{sec:first}
+
+\begin{lemma}\label{lem:follow}
+Let $n\ge2$, and let $i\ge2$ be a machine with $\Cst=\LB=\LB_i$. Let $p$ be the first and $q$ the second job in an order
+with makespan $\Cst$. Then $p$ has the smallest head at machine $i$, that is $\sum_{r<i}d_{rp}=b_i$, and
+\begin{equation}\label{eq:follow}
+  \sum_{r=1}^kd_{rp}+\sum_{r=k}^{i-1}d_{rq}\le b_i+d_{ip}\qquad(1\le k\le i-1).
+\end{equation}
+In particular, the head of $q$ at machine $i$ is at most $b_i+98$, and
+\begin{equation}\label{eq:walk}
+  \sum_{r=1}^k(d_{rp}-d_{rq})\le98\qquad(1\le k\le i-1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let every operation start as early as the order permits. The first job is never held up. So machine $i$ starts at the
+time $\sum_{r<i}d_{rp}\ge b_i$. It has to work for the time $T_i$, and after that the last job still needs at least the
+time $a_i$. Since the makespan is only $b_i+T_i+a_i$, machine $i$ starts exactly at the time $b_i$, and it never
+waits between its first and its last operation. So $q$ starts on machine $i$ at the time $b_i+d_{ip}$. But $q$ can start
+on machine $k$ only after $p$ has left it, which happens at the time $\sum_{r\le k}d_{rp}$, and from then on $q$ needs at
+least the time $\sum_{r=k}^{i-1}d_{rq}$ to reach machine $i$. This is \eqref{eq:follow}. For $k=1$ we see that the head of
+$q$ is at most $b_i+d_{ip}-d_{1p}\le b_i+99-1$. The head of $q$ is also at least $b_i$. We subtract it from
+\eqref{eq:follow} and get $\sum_{r\le k}d_{rp}-\sum_{r<k}d_{rq}\le d_{ip}\le99$. Since $d_{kq}\ge1$, this implies
+\eqref{eq:walk}.
+\end{proof}
+
+The mirror image of the lemma is about the last two jobs and the tails at a machine $i\le m-1$. Both conditions can be tested
+quickly for a given instance. If at some machine $i$ with $\LB_i=\LB$ no two jobs $p$ and $q$ satisfy \eqref{eq:follow}, where
+$p$ has the smallest head, or if no two jobs satisfy the mirror image, then $\Cst>\LB$. We use this in
+Section~\ref{sec:numbers}.
+
+\section{Few machines on both sides of the bottleneck}\label{sec:few}
+
+The \emph{Steinitz lemma} says: if the vectors $x_1,\dots,x_N\in\mathbb R^m$ have the sum $0$ and norm at most $1$, for any
+norm on $\mathbb R^m$, then they can be ordered in such a way that all partial sums have norm at most $m$. The constant $m$
+is due to Grinberg and Sevast'yanov \cite{GS}, and \cite[Section 1.2]{EW} has a short proof. We use the largest absolute value
+of a coordinate as the norm.
+
+\begin{lemma}\label{lem:build}
+Let $m\ge2$, let $i$ be a machine, and let $g\ge3m^2$ be an integer. Suppose that
+\begin{enumerate}
+\item[(a)] $T_i-T_k\ge300g$ for all machines $k\ne i$,
+\item[(b)] there are at least $2g$ jobs $j$ with $d_{ij}=99$ and $d_{kj}=1$ for all $k<i$,
+\item[(c)] there are at least $2g$ jobs $j$ with $d_{ij}=99$ and $d_{kj}=1$ for all $k>i$.
+\end{enumerate}
+Then $\Cst=\LB=\LB_i=T_i+m-1$.
+\end{lemma}
+
+\begin{proof}
+By (b) and (c) we have $b_i=i-1$ and $a_i=m-i$, so $\LB_i=T_i+m-1$. Since $\LB_i\le\LB\le\Cst$, it is enough to find an order
+with makespan at most $\LB_i$. Choose disjoint sets $A$ and $Z$ of $g$ jobs each, such that the jobs in $A$ are as in (b) and
+the jobs in $Z$ as in (c). Let $W$ be the set of the other jobs, $n'$ their number, and $W_k$ their total time on
+machine $k$. The jobs in $A$ and $Z$ contribute at most $2g\cdot98$ to $T_i-T_k$, so (a) gives
+\begin{equation}\label{eq:gap}
+  W_i-W_k\ge104g\qquad(k\ne i).
+\end{equation}
+In particular $W$ is not empty. The vectors $(d_{kj}-W_k/n')_{1\le k\le m}$ with $j\in W$ have the sum $0$, and their
+coordinates have absolute value at most $98$. By the Steinitz lemma we can order $W$ in such a way that the total time
+$S_k(w)$ of the first $w$ jobs on machine $k$ satisfies
+\begin{equation}\label{eq:steinitz}
+  \Bigl|S_k(w)-\frac w{n'}W_k\Bigr|\le98m\qquad(1\le k\le m,\ 0\le w\le n').
+\end{equation}
+So any $c$ consecutive jobs of $W$ together need at most the time $\frac c{n'}W_k+196m$ on machine $k$.
+
+We process first the jobs of $A$, then the jobs of $W$ in this order, and then the jobs of $Z$. Let $d_i(u)$ be the
+time of the job in column $u$ on machine $i$. Consider a path that enters row $i$ in column $u$ and leaves it in column $u'$. We
+claim that its cells above row $i$ weigh at most
+\begin{equation}\label{eq:above}
+  (i-1)+\sum_{t<u}d_i(t),
+\end{equation}
+and its cells below row $i$ at most $(m-i)+\sum_{t>u'}d_i(t)$. Then the path weighs at most $(i-1)+T_i+(m-i)=\LB_i$, and the
+lemma is proved. The second claim is the mirror image of the first one, with $A$ and $Z$ exchanged. Here \eqref{eq:steinitz} is
+also true for the reversed order of $W$, because $S_k(n')=W_k$. So we only prove the first claim, and we may assume $i\ge2$. The
+cells above row $i$ form a path from the first cell of the matrix to the cell in row $i-1$ and column $u$. In any $c$
+consecutive columns it has at most $c+i-2$ cells.
+
+\emph{Case 1: $u\le g$.} All these cells have weight $1$, and $u+i-2\le(i-1)+99(u-1)$.
+
+\emph{Case 2: $u=g+w$ with $1\le w\le n'$.} The cells in the columns of $A$ weigh at most $g+i-2$. The other cells form at
+most $i-1$ horizontal pieces, one in each row that is used, with at most $w+m-2$ cells together. By \eqref{eq:gap}
+$W_k\le W_i$ for $k<i$. So the pieces weigh at most
+\begin{align*}
+  \frac{w+m-2}{n'}W_i+196m(m-1)&\le\frac w{n'}W_i+99(m-2)+196m(m-1)\\
+  &\le S_i(w-1)+99+98m+99(m-2)+196m(m-1)\\
+  &=S_i(w-1)+196m^2+m-99,
+\end{align*}
+where we used $W_i\le99n'$, \eqref{eq:steinitz}, and $S_i(w)\le S_i(w-1)+99$. Together the cells above row $i$ weigh at
+most $(i-1)+S_i(w-1)+g+196m^2+m$, while \eqref{eq:above} is $(i-1)+S_i(w-1)+99g$. The claim follows from
+$98g\ge294m^2\ge196m^2+m$.
+
+\emph{Case 3: $u=g+n'+w$ with $1\le w\le g$.} The cells in the columns of $A$ again weigh at most $g+i-2$. In the columns of $W$
+there are at most $i-1$ pieces with at most $n'+m-2$ cells together, and by \eqref{eq:gap} they weigh at most
+\[
+  \frac{n'+m-2}{n'}\max_{k<i}W_k+196m(m-1)\le W_i-104g+99m+196m(m-1)\le W_i-104g+196m^2 .
+\]
+In the columns of $Z$ there are at most $g+m-2$ cells, which weigh at most $99g+99m$. The sum is at most
+$(i-1)+W_i-4g+196m^2+99m$, while \eqref{eq:above} is at least $(i-1)+W_i+99g$. The claim follows from
+$103g\ge309m^2\ge196m^2+99m$.
+\end{proof}
+
+\begin{proposition}\label{prop:few}
+Let $0<\varepsilon<1$. The probability that $\ist\le(1-\varepsilon)\lambda$ and $m+1-\ist\le(1-\varepsilon)\lambda$, but
+$\Cst\ne\LB$, is $o(1)$.
+\end{proposition}
+
+\begin{proof}
+If $m=1$, then always $\Cst=T_1=\LB$. The two conditions on $\ist$ imply $m+1\le2(1-\varepsilon)\lambda$. So we may assume that
+$2\le m\le2\lambda$. We show that with high probability Lemma~\ref{lem:build} can be applied with $i=\ist$ and
+$g=3m^2\le12\lambda^2$. If $n$ is large, then $300g\le98n^a$, and (a) holds with high probability by
+Lemma~\ref{lem:loads}(a). Now let $i$ be any machine with $i\le(1-\varepsilon)\lambda$. The number of jobs as in (b) has
+the binomial distribution with parameters $n$ and $99^{-i}$. Its expectation $\mu=n\,99^{-i}$ is at least
+$n\,99^{-(1-\varepsilon)\lambda}=n^\varepsilon$. By Chebyshev's inequality the number is smaller than $\mu/2$ with
+probability at most $4/\mu\le4n^{-\varepsilon}$. For large $n$ we have $n^\varepsilon/2\ge2g$. Since there are at most
+$2\lambda$ machines, (b) holds with high probability for all $i\le(1-\varepsilon)\lambda$ at the same time. In the same way (c)
+holds with high probability for all $i$ with $m+1-i\le(1-\varepsilon)\lambda$.
+\end{proof}
+
+\section{Many machines on one side of the bottleneck}\label{sec:many}
+
+Now we show that $\LB$ is not attained, with high probability, if there are more than $(1+\delta)\lambda$ machines before the
+bottleneck. We begin with the number of jobs that have a head close to the smallest one.
+
+Let $h\ge1$, and let $F(x)$ be the probability that the sum of $h$ independent random variables, each of them uniformly
+distributed on $\{1,\dots,99\}$, is at most $x$. This is the distribution function of the head of a job at machine $h+1$.
+
+\begin{lemma}\label{lem:heads}
+Let $\delta>0$ and $L\ge1$. There is a number $K$ that depends only on $\delta$ and $L$ with the following property. Let
+$n\ge\max(2,L)$ and $h\ge(1+\delta)\lambda$, and let $x_1$ be the smallest integer with $nF(x_1)\ge L$. Then
+$nF(x_1+98)\le K$.
+\end{lemma}
+
+\begin{proof}
+Let $z=x_1-h\ge0$. The number of integer vectors $(u_1,\dots,u_h)$ with $u_k\ge0$ and $u_1+\dots+u_h\le z$ is
+$\binom{h+z}z$. So $L/n\le F(x_1)\le99^{-h}\binom{h+z}z$. From $n=99^\lambda\le99^{h/(1+\delta)}$ we get
+\begin{equation}\label{eq:binom}
+  \binom{h+z}z\ge\frac{99^h}n\ge e^{\beta h}\qquad\text{with }\beta=\frac{\delta\ln99}{1+\delta}.
+\end{equation}
+As $\gamma\ln(e(1+1/\gamma))$ tends to $0$ for $\gamma\to0$, we can choose $\gamma\in(0,1)$, depending only on $\delta$,
+such that this number is smaller than $\beta$. If $1\le z\le\gamma h$, then
+$\binom{h+z}z\le(e(h+z)/z)^z\le(e(1+1/\gamma))^{\gamma h}<e^{\beta h}$, because $z\ln(e(1+h/z))$ increases with $z$. This
+contradicts \eqref{eq:binom}, and so does $z=0$. Hence $z>\gamma h$.
+
+The sequence $F(h),F(h+1),\dots$ is log-concave, by \cite[Proposition 2]{Stanley} as in the proof of Lemma~\ref{lem:loads}: up
+to any given term it is the beginning of the convolution of the uniform distribution on $\{1,\dots,99\}$, taken $h$ times, and
+a long enough sequence $1,1,\dots,1$. So the ratio $R(x)=F(x-1)/F(x)$ does not decrease for $x>h$. This gives
+\[
+  99^{-h}=F(h)=F(x_1)\prod_{x=h+1}^{x_1}R(x)\le R(x_1)^z .
+\]
+Therefore $R(x)\ge R(x_1)\ge99^{-h/z}\ge99^{-1/\gamma}$ for all $x\ge x_1$. Since $nF(x_1-1)<L$, we get
+$nF(x_1+98)\le99^{99/\gamma}\,nF(x_1-1)<99^{99/\gamma}L$. This number is $K$.
+\end{proof}
+
+\begin{lemma}\label{lem:walk}
+There is a constant $C$ with the following property. Let $\xi_1,\dots,\xi_h$ be independent, where $\xi_k$ is uniformly
+distributed on $\{-w_k,-w_k+2,\dots,w_k-2,w_k\}$ with an integer $0\le w_k\le98$. Suppose that $v\ge1$ of the numbers $w_k$ are not
+$0$. Then the sums $D(k)=\xi_1+\dots+\xi_k$ satisfy
+\[
+  \Prob\bigl(D(k)\le98\text{ for }1\le k\le h,\text{ and }-98\le D(h)\le0\bigr)
+  \le\frac C{\sqrt v}\,\Prob\bigl(|D(h)|\le98\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+For $v=1$ this is true with $C=1$. Let $v\ge2$.
+
+\emph{The right side.} All values of $D(h)$ have the same parity. On the integers with this parity the distribution of
+$D(h)$ is symmetric and unimodal, because it is a convolution of symmetric and unimodal distributions
+\cite[Proposition 1]{Stanley}. So $\Prob(D(h)=x)$ does not increase when $|x|$ grows. The variance of $\xi_k$ is
+$w_k(w_k+2)/3<58^2$. By Chebyshev's inequality $|D(h)|<116\sqrt v$ has probability at least $3/4$. At most
+$116\sqrt v+1\le117\sqrt v$ integers $x$ of the given parity satisfy $|x|<116\sqrt v$. At least $98$ of them satisfy
+$|x|\le98$, and these are the most likely ones. So
+$\Prob(|D(h)|\le98)\ge\frac34\cdot\frac{98}{117\sqrt v}\ge\frac1{2\sqrt v}$.
+
+\emph{The left side.} Choose $s$ such that exactly $\lfloor v/2\rfloor$ of the numbers $w_1,\dots,w_s$ are not $0$. Let
+$\tau$ be the first index $k\le s$ with $D(k)>98$, if there is one. Then $D(\tau)\le98+98$. If $D(s)>196$, then $\tau$ exists
+and $D(s)-D(\tau)>0$. When $\tau$ and $\xi_1,\dots,\xi_\tau$ are given, the distribution of $D(s)-D(\tau)$ is symmetric, so this
+difference is positive with probability at most $\frac12$. Hence $\Prob(D(s)>196)\le\frac12\Prob(\tau\text{ exists})$, and
+\[
+  \Prob(D(k)\le98\text{ for }1\le k\le s)\le1-2\Prob(D(s)>196)=\Prob(|D(s)|\le196).
+\]
+At most $197$ integers of one parity satisfy $|x|\le196$. So by Lemma~\ref{lem:sums} the right side is at most
+$197\cdot4/\sqrt{\lfloor v/2\rfloor}$. When $\xi_1,\dots,\xi_s$ are given, $-98\le D(h)\le0$ requires that the sum of the other
+$\xi_k$ is one of at most $50$ integers. By Lemma~\ref{lem:sums} this has probability at most $50\cdot4/\sqrt{\lceil v/2\rceil}$.
+So the left side of the claim is at most $C'/v$ with an absolute constant $C'$, and the lemma holds with $C=\max(1,2C')$.
+\end{proof}
+
+Now let $h\ge(1+\delta)\lambda$, and let $x_1$ be as in Lemma~\ref{lem:heads}. For two different jobs $p$ and $q$ let $X_p$ and
+$X_q$ be their heads at machine $h+1$, and let $E_{pq}$ be the event that
+\begin{equation}\label{eq:E}
+  X_p\le x_1,\qquad X_p\le X_q\le X_p+98,\qquad\sum_{r=1}^k(d_{rp}-d_{rq})\le98\quad(1\le k\le h).
+\end{equation}
+
+\begin{lemma}\label{lem:pairs}
+Let $\delta>0$ and $L\ge1$ be fixed. Then $n^2\Prob(E_{pq})\to0$ for $n\to\infty$, uniformly for all $h\ge(1+\delta)\lambda$.
+\end{lemma}
+
+\begin{proof}
+Let $\sigma_k=d_{kp}+d_{kq}$ and $\xi_k=d_{kp}-d_{kq}$ for $1\le k\le h$, and $D(k)=\xi_1+\dots+\xi_k$. If $\sigma_k$ is given, then
+$\xi_k$ is uniformly distributed on $\{-w_k,-w_k+2,\dots,w_k\}$ with $w_k=\min(\sigma_k-2,198-\sigma_k)\le98$. In particular
+$w_k=0$ if and only if $d_{kp}=d_{kq}\in\{1,99\}$. Let $v$ be the number of indices $k$ with $w_k\ne0$, and fix an integer
+$v_0\ge1$.
+
+\emph{The case $v\ge v_0$.} If $E_{pq}$ occurs, then $X_p+X_q=\sum_k\sigma_k\le2x_1+98$, $D(k)\le98$ for all $k$, and
+$-98\le D(h)\le0$. We apply Lemma~\ref{lem:walk} for given $\sigma_1,\dots,\sigma_h$ and obtain
+\[
+  \Prob(E_{pq},\,v\ge v_0)\le\frac C{\sqrt{v_0}}\,\Prob\bigl(X_p+X_q\le2x_1+98\text{ and }|X_p-X_q|\le98\bigr).
+\]
+The event on the right implies that $X_p$ and $X_q$ are at most $x_1+98$. So its probability is at most
+$F(x_1+98)^2\le K^2/n^2$.
+
+\emph{The case $v<v_0$.} Since $h\to\infty$ we may assume $h\ge v_0$. Now $d_{kp}=d_{kq}$ for all $k$ in some set of $h-v_0$ indices.
+When the times of $p$ are given, this has probability at most $\binom h{v_0}99^{v_0-h}\le h^{v_0}99^{v_0-h}$. Moreover $E_{pq}$
+requires $X_p\le x_1$. So
+\[
+  \Prob(E_{pq},\,v<v_0)\le F(x_1)\,h^{v_0}99^{v_0-h}\le\frac Kn\,h^{v_0}99^{v_0-h}.
+\]
+
+Since $n\le99^{h/(1+\delta)}$, we have $n\,99^{-h}\le99^{-\delta h/(1+\delta)}$. Together we get
+\[
+  n^2\Prob(E_{pq})\le\frac{CK^2}{\sqrt{v_0}}+K\,h^{v_0}99^{v_0}\,99^{-\delta h/(1+\delta)}.
+\]
+For $n\to\infty$ also $h\to\infty$, and the second term tends to $0$ for every fixed $v_0$. Since $v_0$ was arbitrary, this
+proves the lemma.
+\end{proof}
+
+\begin{proposition}\label{prop:many}
+Let $\delta>0$. The probability that $\ist-1\ge(1+\delta)\lambda$ and $\Cst=\LB$ is $o(1)$, and so is the probability that
+$m-\ist\ge(1+\delta)\lambda$ and $\Cst=\LB$.
+\end{proposition}
+
+\begin{proof}
+The second statement is the mirror image of the first one. The position of the bottleneck and the heads at the bottleneck
+are not independent. To deal with this, let $N_{kb}$ be the number of jobs $j$ with $d_{kj}=b$, for $1\le k\le m$ and
+$1\le b\le99$, and let $\counts$ be the collection of all these numbers. If $\counts$ is given, then the rows of the matrix are
+independent, and each row is a random arrangement of its entries, where all arrangements are equally likely. The loads, and
+with them $\ist$, are functions of $\counts$.
+
+Let $G$ be the event that $|N_{kb}-n/99|\le\sqrt{n\ln n}$ for all $k$ and $b$, and $T_{\ist}-T_i>98n^a$ for all $i\ne\ist$. By
+Hoeffding's inequality \cite{Hoeffding} the first condition fails with probability at most $99m\cdot2n^{-2}=o(1)$. With
+Lemma~\ref{lem:loads}(a) we see that $G$ has probability $1-o(1)$.
+
+From now on let $\counts$ be given, such that $G$ occurs and $h=\ist-1\ge(1+\delta)\lambda$. We write $\Prob_{\counts}$ and
+$\EE_{\counts}$ for the conditional probability and expectation, and $\eta=\sqrt{\ln n/n}$. Let $p\ne q$ be jobs and
+$b,b'\in\{1,\dots,99\}$. Then $\Prob_{\counts}(d_{kp}=b)=N_{kb}/n=(1+O(\eta))/99$, and
+\[
+  \Prob_{\counts}(d_{kp}=b,\ d_{kq}=b')\le\frac{N_{kb}N_{kb'}}{n(n-1)}\le\frac{1+O(\eta)}{99^2}.
+\]
+The rows are independent, and $h\eta<n^a\eta=o(1)$. So a product of $h$ such error factors is $1+o(1)$. Therefore an event that
+depends only on the times of $p$ on the first $h$ machines has the conditional probability $1+o(1)$ times its probability
+without the condition. For an event that depends only on the times of $p$ and $q$ on these machines, the conditional
+probability is at most $1+o(1)$ times the probability without the condition.
+
+Let $L\ge1$ be fixed, and let $x_1$ and $K$ be as in Lemma~\ref{lem:heads}. Let $N$ be the number of jobs that have a
+head of at most $x_1$ at machine $\ist$. Then $\EE_{\counts}N=(1+o(1))\,nF(x_1)$ and
+$\EE_{\counts}N(N-1)\le(1+o(1))\,n^2F(x_1)^2$, where $L\le nF(x_1)\le K$. So the conditional variance of $N$ is at most
+$\EE_{\counts}N+o(1)$, and Chebyshev's inequality gives
+\[
+  \Prob_{\counts}(N=0)\le\frac{\EE_{\counts}N+o(1)}{(\EE_{\counts}N)^2}\le\frac1L+o(1).
+\]
+
+Suppose that $\Cst=\LB$ and $N\ge1$, and let $p$ and $q$ be the first two jobs in an order with makespan $\Cst$. By
+Lemma~\ref{lem:loads}(b) we have $\LB=\LB_{\ist}$ if $n$ is large. So Lemma~\ref{lem:follow} says that $p$ has the smallest head
+at machine $\ist$, which is at most $x_1$ because of $N\ge1$, that the head of $q$ is larger by at most $98$, and that
+\eqref{eq:walk} holds. In other words, $E_{pq}$ occurs. By Lemma~\ref{lem:pairs} the conditional expectation of the
+number of pairs $p\ne q$ for which $E_{pq}$ occurs is at most $(1+o(1))\,n^2\Prob(E_{pq})=o(1)$. Hence
+$\Prob_{\counts}(\Cst=\LB)\le1/L+o(1)$. This is true for every fixed $L$, so $\Prob_{\counts}(\Cst=\LB)=o(1)$, uniformly for
+all $\counts$ that we have to consider.
+\end{proof}
+
+\section{Proof of the theorem}\label{sec:proof}
+
+For a real number $t\ge1$ let $J(t)$ be the set of all machines $i$ with $i\le t$ and $m+1-i\le t$. If $t\ge m$, then all $m$
+machines belong to $J(t)$. If $t<m$, then $J(t)$ consists of the integers from $m+1-\lfloor t\rfloor$ to $\lfloor t\rfloor$, and
+their number is $\max(0,2\lfloor t\rfloor-m)$. Since $\varphi(c)=\max(0,\min(1,2/c-1))$, we get
+\begin{equation}\label{eq:J}
+  \frac{|J(t)|}m=\varphi\Bigl(\frac mt\Bigr)\ \text{ if }t\ge m,\qquad
+  \Bigl|\frac{|J(t)|}m-\varphi\Bigl(\frac mt\Bigr)\Bigr|\le\frac2m\ \text{ if }t<m.
+\end{equation}
+
+Let $0<\varepsilon<\frac12$. By Proposition~\ref{prop:few}, Lemma~\ref{lem:loads}(c) and \eqref{eq:J} with
+$t=(1-\varepsilon)\lambda$,
+\[
+  \Prob(\Cst=\LB)\ge\Prob\bigl(\ist\in J((1-\varepsilon)\lambda)\bigr)-o(1)
+  =\varphi\Bigl(\frac m{(1-\varepsilon)\lambda}\Bigr)-o(1).
+\]
+The error $2/m$ in \eqref{eq:J} is $o(1)$ here, because it is needed only if $m>(1-\varepsilon)\lambda$. In the same way
+Proposition~\ref{prop:many} with $\delta=\varepsilon$ gives
+\[
+  \Prob(\Cst=\LB)\le\Prob\bigl(\ist-1<(1+\varepsilon)\lambda,\ m-\ist<(1+\varepsilon)\lambda\bigr)+o(1)
+  \le\varphi\Bigl(\frac m{(1+\varepsilon)\lambda+1}\Bigr)+o(1).
+\]
+It remains to compare both bounds with $\varphi(m/\lambda)$. If $m\le\lambda/2$, all three values of $\varphi$ are $1$. Let
+$m>\lambda/2$. By definition $|\varphi(c)-\varphi(c')|\le2\,|1/c-1/c'|$ for all $c,c'>0$. So both bounds differ from
+$\varphi(m/\lambda)$ by at most $2(\varepsilon\lambda+1)/m+o(1)\le4\varepsilon+o(1)$. Hence
+$|\Prob(\Cst=\LB)-\varphi(m/\lambda)|\le4\varepsilon+o(1)$, uniformly in $m$. Since $\varepsilon$ was arbitrary, this proves
+Theorem~\ref{thm:main}.\qed
+
+\section{Instances of practical size}\label{sec:numbers}
+
+The limit in Theorem~\ref{thm:main} is far away from the sizes that occur in practice. For $200$ jobs and $5$ machines
+$c=m\ln99/\ln n$ is about $4.3$ and $\varphi(c)=0$, but the tabu search reached $\LB$ in $65$ percent of the random instances
+\cite[p.~5]{Thesis}. For $1<c\le2$ the function $\varphi$ is not visible at all: the number of jobs that compete for the second
+place is bounded as $n\to\infty$, but the bound $K$ in Lemma~\ref{lem:heads} is enormous, and the chance of each of them falls
+only slowly with the number of machines. But Lemma~\ref{lem:follow} holds for every single instance, and it is useful for the
+usual sizes.
+
+\emph{How often can the bound be attained?} We tested random instances for the condition of Lemma~\ref{lem:follow} and its mirror
+image, at the machines with $\LB_i=\LB$. If one of them is not satisfied by any two jobs, then $\Cst>\LB$. This is a fast and
+weaker form of a known test: if it excludes $\Cst=\LB$, then the prefix-suffix bound $\LB_{2,2}$ of \cite[Definition 6]{ASS} is at
+least $\LB+1$. Table~\ref{tab:sizes} has the results next to the shares in \cite[Table 1]{Report}. Up to the errors of the
+samples, $\Prob(\Cst=\LB)$ lies between the two columns, because the tabu search may miss an order with makespan $\LB$, and our
+condition is only necessary. Table~\ref{tab:ratio} is about fixed ratios $n/m$. There the share falls quickly when $m$ grows. The
+reason is that the difference of two random times has the variance $(99^2-1)/6\approx1633$. So the sum in \eqref{eq:walk} has a
+standard deviation of about $40\sqrt k$, and for $k\ge6$ this is about $98$ or more.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rrrrrr}
+\toprule
+jobs & machines & $n/m$ & reached in \cite{Report} & satisfied & excluded\\
+\midrule
+$20$ & $5$ & $4$ & $35$ & $60$ & $5$\\
+$50$ & $5$ & $10$ & $41$ & $68$ & $4$\\
+$100$ & $5$ & $20$ & $54$ & $75$ & $8$\\
+\midrule
+$20$ & $10$ & $2$ & $1$ & $27$ & $6$\\
+$50$ & $10$ & $5$ & $3$ & $34$ & $7$\\
+$100$ & $10$ & $10$ & $6$ & $39$ & $4$\\
+$200$ & $10$ & $20$ & $28$ & $44$ & $9$\\
+\midrule
+$20$ & $20$ & $1$ & $0$ & $9$ & $10$\\
+$50$ & $20$ & $2.5$ & $0$ & $11$ & $8$\\
+$100$ & $20$ & $5$ & $0$ & $12$ & $10$\\
+$200$ & $20$ & $10$ & $0$ & $16$ & $10$\\
+$500$ & $20$ & $25$ & & $17$ & $10$\\
+\bottomrule
+\end{tabular}
+\caption{Random instances of the sizes of the test instances. Reached: share of the instances for which the tabu search in
+\cite{Report} found an order with makespan $\LB$. (For $500$ jobs the report counts makespans up to $1.02\,\LB$.) Satisfied: share
+of the instances in our samples that Lemma~\ref{lem:follow} and its mirror image do not exclude. Both are in percent, and the
+standard error of our samples is less than $1$. Excluded: number of the ten test instances of this size for which $\Cst>\LB$
+follows from the lemma.}
+\label{tab:sizes}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+ & $m=5$ & $m=10$ & $m=20$ & $m=50$\\
+\midrule
+$n/m=10$ & $68$ & $39$ & $16$ & $3$\\
+$n/m=100$ & $84$ & $54$ & $22$ & $3$\\
+\bottomrule
+\end{tabular}
+\caption{The share in the fifth column of Table~\ref{tab:sizes} for two fixed values of $n/m$, in percent (standard error less
+than $1.5$).}
+\label{tab:ratio}
+\end{table}
+
+\emph{The test instances.} We generated them again from the initial values of the random number generator, and found the $120$
+values of $\LB$ that are printed in \cite[Table 2]{Report}. For $91$ of them Lemma~\ref{lem:follow} or its mirror image
+shows that $\Cst>\LB$, among them $48$ of the $50$ instances with $20$ machines. This takes about a second for all instances
+together. For the other $29$ instances $\Cst>\LB$ is known too, by harder work: Taillard's list of the best known bounds
+\cite{Page} has a lower bound larger than $\LB$ for each of the $120$ instances. (Instances with a large gap were selected.)
+
+\emph{The smallest heads.} A weaker necessary condition is that at least two jobs have a head of at most $b_i+98$.
+Table~\ref{tab:heads} has the exact probability of this for a given machine with $h$ machines before it. It is
+$1-\sum_xn(F(x)-F(x-1))(1-F(x+98))^{n-1}$ with $F$ as in Section~\ref{sec:many}. It falls when $h$ grows, but slowly. So for
+these sizes the main obstacle is not the size of the second head. The second job is held up on its way.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rccccc}
+\toprule
+$h$ & $n=20$ & $n=100$ & $n=500$ & $n=10^4$ & $n=10^6$\\
+\midrule
+$9$ & $0.940$ & $0.981$ & $0.995$ & $1.000$ & $1.000$\\
+$19$ & $0.825$ & $0.906$ & $0.945$ & $0.979$ & $0.996$\\
+$99$ & $0.500$ & $0.603$ & $0.673$ & $0.758$ & $0.836$\\
+$199$ & $0.380$ & $0.472$ & $0.538$ & $0.624$ & $0.710$\\
+\bottomrule
+\end{tabular}
+\caption{The probability that at least two of $n$ jobs have a head of at most $b_i+98$ at machine $i=h+1$.}
+\label{tab:heads}
+\end{table}
+
+\section{Remarks and open questions}\label{sec:open}
+
+\emph{Other ranges of times.} Let the times be uniformly distributed on $\{1,\dots,\ell\}$ with a fixed $\ell\ge2$. Then
+Theorem~\ref{thm:main} holds with $\ln\ell$ in place of $\ln99$. The proof is the same, with $\ell$ in place of $99$, $\ell-1$ in
+place of $98$, and constants that depend on $\ell$. In the proof of Lemma~\ref{lem:walk} it is enough that some integer of each
+parity satisfies $|x|\le\ell-1$. We have not worked out other distributions.
+
+\emph{The size of the gap.} If all $n$ jobs are ordered as in \eqref{eq:steinitz}, then a path consists of at most $m$ horizontal
+pieces with $n+m-1$ cells together, and its weight is at most $\frac{n+m-1}n\max_kT_k+196m^2$. So $\Cst-\LB\le99m+196m^2$ for every
+instance with times in $\{1,\dots,99\}$. This is a known application of the Steinitz lemma \cite{Barany,Sevastyanov}. For
+$m\le n^a$ and large $n$ the ratio $\Cst/\LB$ is always close to $1$. What fails for many machines is the equality.
+
+\emph{Schedules in which jobs may pass each other.} Theorem~\ref{thm:main} remains true if the order of the jobs may differ from
+machine to machine and $\Cst$ is the smallest makespan of all these schedules. $\LB$ is a lower bound for them too, and
+Section~\ref{sec:few} needs no change. Lemma~\ref{lem:follow} holds if $p$ and $q$ are the first two jobs on machine $i$: as before,
+machine $i$ starts at the time $b_i$ and never waits. So $p$ starts at the time $0$ and is never held up, and no other job can start
+on a machine $k<i$ before $p$ has left it. This is clear for $k=1$, and if it is true for $k$, then every other job arrives at
+machine $k+1$ when $p$ has already started there. The rest of the proof is the same.
+
+\emph{Open questions.}
+
+\begin{enumerate}
+\item[(1)] The conjecture for the job shop is proved for a fixed number of machines \cite{SS}. Is it true for $n/m\to\infty$ when
+$m$ grows? The lower bound for the job shop has no heads and tails, and the argument of Section~\ref{sec:first} does not apply.
+\item[(2)] Does $\Prob(\Cst=\LB)$ tend to $0$ also for $m\ge\sqrt n$, as long as $n/m\to\infty$?
+\item[(3)] For $10$ or $20$ machines and a few hundred jobs Table~\ref{tab:sizes} leaves a wide gap. What is the probability that
+$\LB$ is attained there, and how large is $\Cst-\LB$ for a typical instance?
+\end{enumerate}
+
+\section{Programs}\label{sec:programs}
+
+Two programs in Python accompany this paper as ancillary files, with the data of the test instances and of the tables in
+\file{data.json}. They need no other packages, share no code, and run for a few minutes. The program \file{verify.py} produces
+Tables~\ref{tab:sizes} to~\ref{tab:heads}, with bounds for the rounding errors in Table~\ref{tab:heads}. It also tests
+Lemma~\ref{lem:follow} on $3000$ small random instances with all orders of the jobs, and Lemma~\ref{lem:build} on instances with
+$2$ to $4$ machines in which the partial sums come close to the limit in \eqref{eq:steinitz}. The program
+\file{second\_check.py} finds the same numbers in other ways. It tests Lemma~\ref{lem:follow} in all instances of $11$ small
+sizes, compares the inequalities in the proofs of Lemmas~\ref{lem:sums} and~\ref{lem:walk} with exact distributions, counts the
+pairs in Lemma~\ref{lem:pairs} for times $1$ and $2$, and builds orders with makespan $\LB$ as in Lemma~\ref{lem:build} for
+random instances with $2$ machines and $400{,}000$ jobs. No computation is used in the proofs.
+
+\subsection*{Acknowledgments}
+The proofs, the programs and the text were made with generative AI tools under the author's direction. The author takes
+full responsibility for the contents.
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{ASS}
+J. A. Alejandro-Soto, C. Segura, and J. A. Trejo-S\'anchez, Bounds for the permutation flowshop scheduling problem: new
+framework and theoretical insights, \emph{Comput. Oper. Res.} \textbf{191} (2026), 107445.
+\href{https://arxiv.org/abs/2509.23512}{arXiv:2509.23512}.
+
+\bibitem{Barany}
+I. B\'ar\'any, A vector-sum theorem and its application to improving flow shop guarantees, \emph{Math. Oper. Res.} \textbf{6}
+(1981), 445-452. \href{https://doi.org/10.1287/moor.6.3.445}{doi:10.1287/moor.6.3.445}.
+
+\bibitem{CoutinhoT}
+F. P. Coutinho, A proof of Taillard's flow-shop conjecture: the machine lower bound is exact with high probability for a fixed
+number of machines, preprint, SSRN 7688940, November 2026.
+\href{https://doi.org/10.2139/ssrn.7688940}{doi:10.2139/ssrn.7688940}.
+
+\bibitem{Coutinho}
+F. P. Coutinho, When does a lower bound solve the distributed assembly flowshop? Optimality certificates, rates, a sharp
+threshold and 22 new optimality proofs, preprint, Research Square, 9 November 2026.
+\href{https://doi.org/10.21203/rs.3.rs-11639999/v1}{doi:10.21203/rs.3.rs-11639999/v1}.
+
+\bibitem{EW}
+F. Eisenbrand and R. Weismantel, Proximity results and faster algorithms for integer programming using the Steinitz lemma,
+\emph{ACM Trans. Algorithms} \textbf{16} (2020), no. 1, article 5. \href{https://arxiv.org/abs/1707.00481}{arXiv:1707.00481}.
+
+\bibitem{GS}
+V. S. Grinberg and S. V. Sevast'yanov, Value of the Steinitz constant, \emph{Funct. Anal. Appl.} \textbf{14} (1980), 125-126.
+\href{https://doi.org/10.1007/BF01086559}{doi:10.1007/BF01086559}.
+
+\bibitem{Hoeffding}
+W. Hoeffding, Probability inequalities for sums of bounded random variables, \emph{J. Amer. Statist. Assoc.} \textbf{58} (1963),
+13-30. \href{https://doi.org/10.1080/01621459.1963.10500830}{doi:10.1080/01621459.1963.10500830}.
+
+\bibitem{Koryakin}
+R. Koryakin, On asymptotic optimality of permutation schedules in stochastic flow shops and assembly lines, in:
+\emph{Operations Research Proceedings 2004}, Springer, Berlin, 2005, 200-206.
+\href{https://doi.org/10.1007/3-540-27679-3_25}{doi:10.1007/3-540-27679-3\_25}.
+
+\bibitem{KS}
+R. A. Koryakin and S. V. Sevastyanov, The flow shop problem with random operation processing times, in: \emph{Operations
+Research Proceedings 2005}, Springer, Berlin, 2006, 697-702.
+\href{https://doi.org/10.1007/3-540-32539-5_109}{doi:10.1007/3-540-32539-5\_109}.
+
+\bibitem{RBCVW}
+A. Ramudhin, J. J. Bartholdi, J. M. Calvin, J. H. Vande Vate, and G. Weiss, A probabilistic analysis of two-machine
+flowshops, \emph{Oper. Res.} \textbf{44} (1996), 899-908.
+\href{https://doi.org/10.1287/opre.44.6.899}{doi:10.1287/opre.44.6.899}.
+
+\bibitem{Sevastyanov}
+S. V. Sevast'janov, On some geometric methods in scheduling theory: a survey, \emph{Discrete Appl. Math.} \textbf{55} (1994),
+59-82. \href{https://doi.org/10.1016/0166-218X(94)90036-1}{doi:10.1016/0166-218X(94)90036-1}.
+
+\bibitem{Stanley}
+R. P. Stanley, Log-concave and unimodal sequences in algebra, combinatorics, and geometry, \emph{Ann. New York Acad. Sci.}
+\textbf{576} (1989), 500-535. \href{https://doi.org/10.1111/j.1749-6632.1989.tb16434.x}{doi:10.1111/j.1749-6632.1989.tb16434.x}.
+
+\bibitem{SS}
+M. J. Streeter and S. F. Smith, How the landscape of random job shop scheduling instances depends on the ratio of jobs to
+machines, \emph{J. Artificial Intelligence Res.} \textbf{26} (2006), 247-287.
+\href{https://arxiv.org/abs/1110.0024}{arXiv:1110.0024}.
+
+\bibitem{Report}
+E. Taillard, Benchmarks for basic scheduling problems, report ORWP 89/21, \'Ecole Polytechnique F\'ed\'erale de Lausanne,
+December 1989. \url{https://mistic.iict-heig-vd.ch/taillard/articles.dir/Taillard1993EJOR.pdf}.
+
+\bibitem{Taillard}
+E. Taillard, Benchmarks for basic scheduling problems, \emph{European J. Oper. Res.} \textbf{64} (1993), 278-285.
+\href{https://doi.org/10.1016/0377-2217(93)90182-M}{doi:10.1016/0377-2217(93)90182-M}.
+
+\bibitem{Thesis}
+E. D. Taillard, \emph{Recherches it\'eratives dirig\'ees parall\`eles}, thesis no. 1153, \'Ecole Polytechnique F\'ed\'erale de
+Lausanne, 1993. \url{https://mistic.iict-heig-vd.ch/taillard/articles.dir/Taillard1993PhD.pdf}.
+
+\bibitem{Page}
+E. Taillard, Summary of best known lower and upper bounds of Taillard's instances, web page, update of 3 June 2026.
+\url{https://mistic.iict-heig-vd.ch/taillard/problemes.dir/ordonnancement.dir/ordonnancement.html}.
+
+\end{thebibliography}
+
+\end{document}

@@ -78,8 +78,8 @@ try all orders of the jobs, and it makes the tables of the paper.
     python3 second_check.py
 
 This takes about a minute. It shares no code with the first program and finds the same numbers in other
-ways. For random problems with 2 machines and 400,000 jobs it builds a schedule that reaches the lower bound. Both
-programs run on GitHub after every change. The file [data.json](data.json) has the data of the test problems.
+ways. For random problems with 2 machines and 400,000 jobs it builds a schedule that reaches the lower bound.
+The file [data.json](data.json) has the data of the test problems.
 
 The programs only look at examples. The statement about the limit rests on the proof, which does not use them.
 

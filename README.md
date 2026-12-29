@@ -8,6 +8,8 @@ almost always exactly as short as a simple lower bound. F. P. Coutinho announced
 earlier report by Taillard asks only that there are many more jobs than machines. The paper in this repository,
 [paper.tex](paper.tex), works out how many machines are allowed.
 
+The paper is on Hexagon: [hexagon:2612.10490](https://hexagonmath.org/2612.10490).
+
 ## The problem
 
 Each of n jobs has to pass m machines: first machine 1, then machine 2, and so on. A machine works on one job at a
